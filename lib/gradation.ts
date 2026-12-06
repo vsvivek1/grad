@@ -13,7 +13,7 @@ export type Post = { code: string; label: string; count: number };
 
 /** Cadre strength above AE, top post first. Everyone below these is an AE. */
 export const DEFAULT_POSTS: Post[] = [
-  { code: "BM", label: "Board Member", count: 4 },
+  { code: "BM", label: "Board Member", count: 0 },
   { code: "CE", label: "Chief Engineer", count: 14 },
   { code: "DCE", label: "Deputy Chief Engineer", count: 68 },
   { code: "EE", label: "Executive Engineer", count: 220 },

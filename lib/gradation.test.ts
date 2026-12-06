@@ -12,11 +12,12 @@ test("retires at end of the month the age is reached", () => {
 });
 
 test("rank maps to post by cumulative cadre strength", () => {
-  assert.equal(postIndexForRank(1, DEFAULT_POSTS), 0);
-  assert.equal(postIndexForRank(4, DEFAULT_POSTS), 0);
-  assert.equal(postIndexForRank(5, DEFAULT_POSTS), 1);
-  assert.equal(postIndexForRank(4 + 14 + 68 + 220 + 679, DEFAULT_POSTS), 4);
-  assert.equal(postIndexForRank(4 + 14 + 68 + 220 + 679 + 1, DEFAULT_POSTS), 5);
+  // Board Member defaults to 0, so rank 1 is a Chief Engineer.
+  assert.equal(postIndexForRank(1, DEFAULT_POSTS), 1);
+  assert.equal(postIndexForRank(14, DEFAULT_POSTS), 1);
+  assert.equal(postIndexForRank(15, DEFAULT_POSTS), 2);
+  assert.equal(postIndexForRank(14 + 68 + 220 + 679, DEFAULT_POSTS), 4);
+  assert.equal(postIndexForRank(14 + 68 + 220 + 679 + 1, DEFAULT_POSTS), 5);
 });
 
 test("snapshot ranks only people in service, in list order", () => {
