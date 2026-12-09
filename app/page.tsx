@@ -3,20 +3,21 @@ import people from "@/data/ae.json";
 import Link from "next/link";
 import { auth, authEnabled, isAdmin, signOut } from "@/auth";
 import { activityEnabled, listServiceStatus, logActivity } from "@/lib/activity";
-import type { Person } from "@/lib/gradation";
+import { outOfServiceSlnos, type Person } from "@/lib/gradation";
 
 export default async function Page() {
   const session = authEnabled ? await auth() : null;
   if (session?.user) await logActivity(session.user, "open_app");
 
-  let outOfService: number[] = [];
+  let saved: { slno: number; out_of_service: boolean }[] = [];
   if (session?.user && activityEnabled) {
     try {
-      outOfService = (await listServiceStatus()).filter((r) => r.out_of_service).map((r) => r.slno);
+      saved = await listServiceStatus();
     } catch (e) {
       console.error("listServiceStatus", e);
     }
   }
+  const outOfService = outOfServiceSlnos(people as Person[], saved);
 
   return (
     <main>
