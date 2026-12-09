@@ -7,9 +7,12 @@ export type Person = {
   remarks: string;
   /** Not in service per the published list (resigned, removed, VRS). A saved mark in the app overrides it. */
   outOfService?: boolean;
+  /** Retirement age for this person when it differs from the general setting (60 for the 2019 list onward). */
+  retirementAge?: number;
 };
 
-export type Employee = Person & { retire: string | null; out?: boolean };
+/** `retireSet` means the retirement date was set by hand in the app. */
+export type Employee = Person & { retire: string | null; retireSet?: boolean; out?: boolean };
 
 export type Post = { code: string; label: string; count: number };
 
@@ -63,11 +66,16 @@ export function formatDate(date: string | null): string {
   return `${d}-${m}-${y}`;
 }
 
-export function employees(people: Person[], retirementAge: number): Employee[] {
-  return people.map((p) => ({
-    ...p,
-    retire: p.dob ? retirementDate(p.dob, retirementAge) : null,
-  }));
+/**
+ * Retirement date: one set by hand wins, then the person's own retirement
+ * age, then the general `retirementAge`.
+ */
+export function employees(people: Person[], retirementAge: number, retireDates: Record<number, string> = {}): Employee[] {
+  return people.map((p) => {
+    const set = retireDates[p.slno];
+    if (set) return { ...p, retire: set, retireSet: true };
+    return { ...p, retire: p.dob ? retirementDate(p.dob, p.retirementAge ?? retirementAge) : null };
+  });
 }
 
 /**

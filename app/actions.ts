@@ -1,7 +1,7 @@
 "use server";
 
 import { auth } from "@/auth";
-import { activityEnabled, logActivity, setServiceStatus } from "@/lib/activity";
+import { activityEnabled, logActivity, setRetirementDate, setServiceStatus } from "@/lib/activity";
 
 const CLIENT_ACTIONS = new Set(["view_person", "change_date", "change_settings", "search"]);
 
@@ -25,4 +25,14 @@ export async function setServiceStatusAction(slno: number, out: boolean) {
   if (!activityEnabled) throw new Error("Storage is not connected");
   if (!Number.isInteger(slno)) throw new Error("Bad Sl No");
   await setServiceStatus(slno, !!out, { email: session.user.email, name: session.user.name });
+}
+
+/** Sets an engineer's retirement date by hand, or clears it with null. Any signed-in user can do it; every change is logged. */
+export async function setRetirementDateAction(slno: number, retire: string | null) {
+  const session = await auth();
+  if (!session?.user?.email) throw new Error("Sign in first");
+  if (!activityEnabled) throw new Error("Storage is not connected");
+  if (!Number.isInteger(slno)) throw new Error("Bad Sl No");
+  if (retire !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(retire) || Number.isNaN(Date.parse(retire)))) throw new Error("Bad date");
+  await setRetirementDate(slno, retire, { email: session.user.email, name: session.user.name });
 }

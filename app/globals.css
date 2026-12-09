@@ -123,3 +123,4 @@ button.action:disabled { opacity: 0.5; cursor: not-allowed; }
 .who.out { color: var(--muted); }
 .notice { background: color-mix(in srgb, var(--muted) 12%, transparent); padding: 8px 10px; border-radius: 8px; font-size: 14px; }
 button.link.out { color: var(--muted); }
+.retire-edit { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }

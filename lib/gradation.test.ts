@@ -72,3 +72,18 @@ test("list flags mark people not in service; saved marks override them", () => {
   ]);
   assert.deepEqual(out.sort(), [1, 3]);
 });
+
+test("own retirement age and hand-set dates", () => {
+  const ps: Person[] = [
+    { slno: 1, name: "A", dob: "1990-05-15", qual: "", serviceStart: null, remarks: "" },
+    { slno: 2, name: "B", dob: "1990-05-15", qual: "", serviceStart: null, remarks: "", retirementAge: 60 },
+    { slno: 3, name: "C", dob: "1990-05-15", qual: "", serviceStart: null, remarks: "", retirementAge: 60 },
+  ];
+  const [a, b, c] = employees(ps, 56, { 3: "2049-12-31" });
+  assert.equal(a.retire, "2046-05-31");
+  assert.equal(b.retire, "2050-05-31");
+  assert.equal(c.retire, "2049-12-31");
+  assert.ok(c.retireSet && !b.retireSet);
+  assert.ok(people.filter((p) => p.slno >= 2693).every((p) => p.retirementAge === 60));
+  assert.ok(people.filter((p) => p.slno < 2693).every((p) => !p.retirementAge));
+});

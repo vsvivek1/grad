@@ -2,7 +2,7 @@ import Gradation from "./Gradation";
 import people from "@/data/ae.json";
 import Link from "next/link";
 import { auth, authEnabled, isAdmin, signOut } from "@/auth";
-import { activityEnabled, listServiceStatus, logActivity } from "@/lib/activity";
+import { activityEnabled, listRetirementOverrides, listServiceStatus, logActivity } from "@/lib/activity";
 import { outOfServiceSlnos, type Person } from "@/lib/gradation";
 
 export default async function Page() {
@@ -10,11 +10,17 @@ export default async function Page() {
   if (session?.user) await logActivity(session.user, "open_app");
 
   let saved: { slno: number; out_of_service: boolean }[] = [];
+  const retireDates: Record<number, string> = {};
   if (session?.user && activityEnabled) {
     try {
       saved = await listServiceStatus();
     } catch (e) {
       console.error("listServiceStatus", e);
+    }
+    try {
+      for (const r of await listRetirementOverrides()) retireDates[r.slno] = r.retire;
+    } catch (e) {
+      console.error("listRetirementOverrides", e);
     }
   }
   const outOfService = outOfServiceSlnos(people as Person[], saved);
@@ -49,6 +55,7 @@ export default async function Page() {
         track={!!session?.user}
         canEdit={!!session?.user && activityEnabled}
         outOfService={outOfService}
+        retireDates={retireDates}
       />
       <footer className="foot">
         <strong>Disclaimer.</strong> This is an approximation only, not an official order or ranking. It is based on the
