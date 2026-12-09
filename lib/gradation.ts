@@ -5,6 +5,8 @@ export type Person = {
   qual: string;
   serviceStart: string | null;
   remarks: string;
+  /** Not in service per the published list (resigned, removed, VRS). A saved mark in the app overrides it. */
+  outOfService?: boolean;
 };
 
 export type Employee = Person & { retire: string | null; out?: boolean };
@@ -138,4 +140,17 @@ export function timeline(all: Employee[], slno: number, posts: Post[], fallbackS
     segments.push({ post, from: date, to: me.retire, rankFrom: rank, rankTo: rank });
   }
   return segments;
+}
+
+/**
+ * Sl Nos not in service: the list's own flags, then marks saved in the app on
+ * top (a saved "restore" clears a flag from the list).
+ */
+export function outOfServiceSlnos(people: Person[], saved: { slno: number; out_of_service: boolean }[]): number[] {
+  const out = new Set(people.filter((p) => p.outOfService).map((p) => p.slno));
+  for (const r of saved) {
+    if (r.out_of_service) out.add(r.slno);
+    else out.delete(r.slno);
+  }
+  return [...out];
 }

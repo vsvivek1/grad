@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DEFAULT_POSTS, employees, postIndexForRank, retirementDate, snapshot, timeline, type Person } from "./gradation.ts";
+import { DEFAULT_POSTS, employees, outOfServiceSlnos, postIndexForRank, retirementDate, snapshot, timeline, type Person } from "./gradation.ts";
 
 const people: Person[] = JSON.parse(readFileSync(new URL("../data/ae.json", import.meta.url), "utf8"));
 
@@ -58,4 +58,17 @@ test("someone marked not in service is left out of the count", () => {
   const after = snapshot(changed, "2026-10-29", DEFAULT_POSTS);
   assert.ok(!after.some((r) => r.slno === first.slno));
   assert.equal(after.length, before.length - 1);
+});
+
+test("list flags mark people not in service; saved marks override them", () => {
+  const people = [
+    { slno: 1, name: "A", dob: null, qual: "", serviceStart: null, remarks: "", outOfService: true },
+    { slno: 2, name: "B", dob: null, qual: "", serviceStart: null, remarks: "", outOfService: true },
+    { slno: 3, name: "C", dob: null, qual: "", serviceStart: null, remarks: "" },
+  ];
+  const out = outOfServiceSlnos(people, [
+    { slno: 2, out_of_service: false },
+    { slno: 3, out_of_service: true },
+  ]);
+  assert.deepEqual(out.sort(), [1, 3]);
 });
