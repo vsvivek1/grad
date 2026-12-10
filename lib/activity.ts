@@ -89,3 +89,12 @@ export function listServiceStatus() {
 export function setServiceStatus(slno: number, out: boolean, user: { email: string; name?: string | null }) {
   return rpc<null>("set_service_status", { p_slno: slno, p_out: out, p_email: user.email, p_name: user.name ?? null });
 }
+
+export function listRetirementOverrides() {
+  return rpc<{ slno: number; retire: string }[]>("list_retirement_overrides", {});
+}
+
+/** A null date clears the hand-set date. */
+export function setRetirementDate(slno: number, retire: string | null, user: { email: string; name?: string | null }) {
+  return rpc<null>("set_retirement_date", { p_slno: slno, p_retire: retire, p_email: user.email, p_name: user.name ?? null });
+}

@@ -16,6 +16,8 @@ const ACTION_LABELS: Record<string, string> = {
   search: "Searched",
   mark_not_in_service: "Marked not in service",
   mark_in_service: "Restored to service",
+  set_retirement_date: "Set retirement date",
+  reset_retirement_date: "Reset retirement date",
 };
 
 const IST = "Asia/Kolkata";
@@ -30,6 +32,10 @@ function describe(row: ActivityRow): string {
       return `${d.name ?? ""} (#${d.slno ?? "?"})`;
     case "mark_not_in_service":
     case "mark_in_service":
+      return `Sl No ${d.slno ?? "?"}`;
+    case "set_retirement_date":
+      return `Sl No ${d.slno ?? "?"} to ${d.retire ?? ""}`;
+    case "reset_retirement_date":
       return `Sl No ${d.slno ?? "?"}`;
     case "change_date":
       return String(d.date ?? "");

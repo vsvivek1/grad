@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { logClientActivity, setServiceStatusAction } from "./actions";
+import { logClientActivity, setRetirementDateAction, setServiceStatusAction } from "./actions";
 import {
   AE_LABEL,
   DEFAULT_POSTS,
@@ -19,6 +19,7 @@ import {
 
 type Track = (action: string, detail: Record<string, string | number | null>) => void;
 type SetStatus = (slno: number, out: boolean) => void;
+type SetRetire = (slno: number, retire: string | null) => void;
 type Tab = "date" | "person";
 
 /** Calls `fn` once `value` has stopped changing for `ms`, skipping the first render. */
@@ -41,11 +42,13 @@ export default function Gradation({
   track: tracking = false,
   canEdit = false,
   outOfService = [],
+  retireDates = {},
 }: {
   people: Person[];
   track?: boolean;
   canEdit?: boolean;
   outOfService?: number[];
+  retireDates?: Record<number, string>;
 }) {
   const track: Track = (action, detail) => {
     if (tracking) logClientActivity(action, detail).catch(() => {});
@@ -55,6 +58,7 @@ export default function Gradation({
   const [posts, setPosts] = useState<Post[]>(DEFAULT_POSTS);
   const [age, setAge] = useState(DEFAULT_RETIREMENT_AGE);
   const [oos, setOos] = useState<Set<number>>(() => new Set(outOfService));
+  const [retires, setRetires] = useState<Record<number, string>>(retireDates);
 
   const select = (slno: number | null) => {
     setSelected(slno);
@@ -68,8 +72,8 @@ export default function Gradation({
   };
 
   const all = useMemo(
-    () => employees(people, age).map((e) => ({ ...e, out: oos.has(e.slno) })),
-    [people, age, oos],
+    () => employees(people, age, retires).map((e) => ({ ...e, out: oos.has(e.slno) })),
+    [people, age, retires, oos],
   );
 
   useSettled(JSON.stringify([posts.map((p) => p.count), age]), 2000, () =>
@@ -88,6 +92,23 @@ export default function Gradation({
     apply(out);
     setServiceStatusAction(slno, out).catch(() => {
       apply(!out);
+      window.alert("That change wasn't saved. Please sign in and try again.");
+    });
+  };
+
+  /** Same pattern as setStatus: show the new date at once, undo it if saving fails. */
+  const setRetire: SetRetire = (slno, retire) => {
+    const before = retires[slno];
+    const apply = (value: string | null | undefined) =>
+      setRetires((prev) => {
+        const next = { ...prev };
+        if (value) next[slno] = value;
+        else delete next[slno];
+        return next;
+      });
+    apply(retire);
+    setRetirementDateAction(slno, retire).catch(() => {
+      apply(before);
       window.alert("That change wasn't saved. Please sign in and try again.");
     });
   };
@@ -112,8 +133,8 @@ export default function Gradation({
               />
             </label>
           ))}
-          <label>
-            Retirement age
+          <label title="People from Sl 2693 onward (the 2019 and 2024 lists) retire at 60.">
+            Retirement age (up to Sl 2692)
             <input
               type="number"
               min={40}
@@ -146,6 +167,7 @@ export default function Gradation({
           onSelect={select}
           onBack={() => setTab("date")}
           onStatus={setStatus}
+          onRetire={setRetire}
           canEdit={canEdit}
         />
       </div>
@@ -304,6 +326,7 @@ function ByPerson({
   onSelect,
   onBack,
   onStatus,
+  onRetire,
   canEdit,
 }: {
   all: Employee[];
@@ -312,9 +335,12 @@ function ByPerson({
   onSelect: (slno: number | null) => void;
   onBack: () => void;
   onStatus: SetStatus;
+  onRetire: SetRetire;
   canEdit: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [editRetire, setEditRetire] = useState<string | null>(null);
+  useEffect(() => setEditRetire(null), [selected]);
   const me = selected === null ? undefined : all.find((e) => e.slno === selected);
   const segments = useMemo(() => (me ? timeline(all, me.slno, posts) : []), [all, me, posts]);
   const now = today();
@@ -386,7 +412,49 @@ function ByPerson({
             </div>
             <div>
               <span>Retires</span>
-              {formatDate(me.retire)}
+              {editRetire === null ? (
+                <>
+                  {formatDate(me.retire)}
+                  {me.retireSet ? <span className="muted"> (set by hand)</span> : me.retirementAge ? <span className="muted"> (at {me.retirementAge})</span> : null}{" "}
+                  <button
+                    className="action"
+                    disabled={!canEdit}
+                    title={canEdit ? undefined : "Sign in to change this"}
+                    onClick={() => setEditRetire(me.retire ?? "")}
+                  >
+                    Change
+                  </button>
+                </>
+              ) : (
+                <span className="retire-edit">
+                  <input type="date" value={editRetire} onChange={(e) => setEditRetire(e.target.value)} />
+                  <button
+                    className="action"
+                    disabled={!editRetire}
+                    onClick={() => {
+                      onRetire(me.slno, editRetire);
+                      setEditRetire(null);
+                    }}
+                  >
+                    Save
+                  </button>
+                  {me.retireSet && (
+                    <button
+                      className="action"
+                      title="Go back to the date worked out from the date of birth"
+                      onClick={() => {
+                        onRetire(me.slno, null);
+                        setEditRetire(null);
+                      }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                  <button className="action" onClick={() => setEditRetire(null)}>
+                    Cancel
+                  </button>
+                </span>
+              )}
             </div>
             <div>
               <span>Now</span>
